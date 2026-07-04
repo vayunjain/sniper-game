@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Western Sniper Game</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #8b7355 0%, #a0826d 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.game-container {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(to bottom, #e8c9a0 0%, #d4a574 50%, #c49060 100%);
+  border: 8px solid #5c4a3d;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.scope {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border: 8px solid #2d2d2d;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.6) 100%);
+  box-shadow: inset 0 0 30px rgba(0,0,0,0.8), 0 0 50px rgba(0,0,0,0.6);
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.crosshair {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+}
+
+.scope-line {
+  position: absolute;
+  background: #00ff00;
+  opacity: 0.8;
+}
+
+.scope-h {
+  width: 60px;
+  height: 2px;
+  top: 50%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-50%);
+}
+
+.scope-v {
+  width: 2px;
+  height: 60px;
+  top: 50%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-50%);
+}
+
+.scope-circle {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #00ff00;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.6;
+}
+
+.scope-text {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  color: #00ff00;
+  font-size: 12px;
+  font-weight: bold;
+  opacity: 0.7;
+}
+
+.ui-panel {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.7);
+  border: 2px solid #00ff00;
+  color: #00ff00;
+  padding: 15px 20px;
+  font-weight: bold;
+  font-size: 16px;
+  font-family: monospace;
+}
+
+.top-left {
+  top: 20px;
+  left: 20px;
+}
+
+.top-right {
+  top: 20px;
+  right: 20px;
+  text-align: right;
+}
+
+.bottom-left {
+  bottom: 20px;
+  left: 20px;
+}
+
+.health-bar {
+  width: 200px;
+  height: 20px;
+  background: #000;
+  border: 2px solid #00ff00;
+  margin-top: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.health-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff0000 0%, #ffff00 50%, #00ff00 100%);
+  width: 100%;
+  transition: width 0.2s;
+}
+
+.hit-indicator {
+  position: absolute;
+  pointer-events: none;
+  color: #00ff00;
+  font-weight: bold;
+  font-size: 24px;
+}
+
+.miss-text {
+  color: #ff4444;
+}
+
+.level-display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #00ff00;
+  font-size: 32px;
+  font-weight: bold;
+  font-family: monospace;
+  text-align: center;
+  display: none;
+  z-index: 100;
+  text-shadow: 0 0 10px #00ff00;
+}
+
+.game-over {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.95);
+  border: 3px solid #ff0000;
+  color: #00ff00;
+  padding: 40px;
+  text-align: center;
+  border-radius: 10px;
+  display: none;
+  z-index: 200;
+  font-family: monospace;
+  pointer-events: auto;
+}
+
+.game-over h1 {
+  font-size: 48px;
+  color: #ff0000;
+  margin-bottom: 20px;
+}
+
+.game-over p {
+  font-size: 24px;
+  margin: 15px 0;
+}
+
+.restart-btn {
+  margin-top: 30px;
+  padding: 15px 40px;
+  font-size: 18px;
+  background: #00ff00;
+  color: #000;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: all 0.2s;
+  pointer-events: auto;
+}
+
+.restart-btn:hover {
+  background: #00cc00;
+  transform: scale(1.05);
+}
+
+.restart-btn:active {
+  transform: scale(0.95);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.ammo-counter {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.instruction {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  color: #00ff00;
+  font-size: 12px;
+  opacity: 0.6;
+}
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <canvas id="gameCanvas"></canvas>
+  
+  <div class="hud">
+    <div class="scope" id="scope">
+      <div class="crosshair">
+        <div class="scope-line scope-h"></div>
+        <div class="scope-line scope-v"></div>
+        <div class="scope-circle"></div>
+      </div>
+      <div class="scope-text" id="scopeText">0/5</div>
+    </div>
+    
+    <div class="ui-panel top-left">
+      <div>KILLS</div>
+      <div style="font-size: 28px; color: #ffff00;" id="scoreDisplay">0</div>
+      <div class="ammo-counter">Ammo: <span id="ammoDisplay">∞</span></div>
+    </div>
+    
+    <div class="ui-panel top-right">
+      <div>LEVEL</div>
+      <div style="font-size: 24px; color: #ffff00;" id="levelDisplay">1</div>
+      <div class="ammo-counter">Targets: <span id="targetCount">5</span></div>
+    </div>
+    
+    <div class="ui-panel bottom-left">
+      <div>HEALTH</div>
+      <div class="health-bar">
+        <div class="health-fill" id="healthBar" style="width: 100%;"></div>
+      </div>
+    </div>
+    
+    <div class="instruction" id="instruction">Click to shoot</div>
+    <div class="level-display" id="levelUp">LEVEL UP!</div>
+    <div class="game-over" id="gameOver">
+      <h1>MISSION FAILED</h1>
+      <p>Final Score: <span id="finalScore">0</span></p>
+      <p>Reached Level: <span id="finalLevel">1</span></p>
+      <button class="restart-btn" id="restartBtn">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scope = document.getElementById('scope');
+
+canvas.width = canvas.offsetWidth;
+canvas.height = canvas.offsetHeight;
+
+let gameState = {
+  score: 0,
+  level: 1,
+  health: 200,
+  maxHealth: 200,
+  gameOver: false,
+  targets: [],
+  mouseX: canvas.width / 2,
+  mouseY: canvas.height / 2,
+  shotFired: false,
+  levelUpShown: false,
+  targetsKilledThisLevel: 0
+};
+
+const scopeSize = 300;
+const targetRadius = 20;
+
+class Target {
+  constructor() {
+    this.reset();
+    this.health = 100;
+  }
+  
+  reset() {
+    const padding = 80;
+    const inScope = Math.random() > 0.3;
+    
+    if (inScope) {
+      this.x = canvas.width / 2 + (Math.random() - 0.5) * (scopeSize - 60);
+      this.y = canvas.height / 2 + (Math.random() - 0.5) * (scopeSize - 60);
+    } else {
+      const side = Math.floor(Math.random() * 4);
+      if (side === 0) {
+        this.x = Math.random() * canvas.width;
+        this.y = -padding;
+      } else if (side === 1) {
+        this.x = canvas.width + padding;
+        this.y = Math.random() * canvas.height;
+      } else if (side === 2) {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + padding;
+      } else {
+        this.x = -padding;
+        this.y = Math.random() * canvas.height;
+      }
+    }
+    
+    this.vx = (Math.random() - 0.5) * (2 + gameState.level * 0.5);
+    this.vy = (Math.random() - 0.5) * (2 + gameState.level * 0.5);
+    this.health = 100;
+  }
+  
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    
+    if (this.x < -100 || this.x > canvas.width + 100 || 
+        this.y < -100 || this.y > canvas.height + 100) {
+      this.reset();
+      gameState.health = Math.max(0, gameState.health - 3);
+    }
+  }
+  
+  isHit(x, y) {
+    const dist = Math.hypot(x - this.x, y - this.y);
+    return dist < targetRadius;
+  }
+  
+  draw() {
+    const hatColor = '#8B4513';
+    const skinColor = '#F4A460';
+    const shirtColor = '#DC143C';
+    
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    
+    ctx.fillStyle = shirtColor;
+    ctx.beginPath();
+    ctx.arc(0, 8, targetRadius - 5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = skinColor;
+    ctx.beginPath();
+    ctx.arc(0, -8, targetRadius - 8, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = hatColor;
+    ctx.beginPath();
+    ctx.ellipse(0, -12, targetRadius - 6, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(-6, -8, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(6, -8, 3, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.restore();
+  }
+}
+
+function initLevel() {
+  gameState.targets = [];
+  gameState.targetsKilledThisLevel = 0;
+  const targetCount = Math.min(3 + gameState.level, 10);
+  
+  for (let i = 0; i < targetCount; i++) {
+    gameState.targets.push(new Target());
+    gameState.targets[i].reset();
+  }
+  
+  document.getElementById('levelUp').style.display = 'none';
+  document.getElementById('targetCount').textContent = targetCount;
+}
+
+function drawDesert() {
+  ctx.fillStyle = '#d4a574';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  ctx.fillStyle = 'rgba(150, 100, 50, 0.1)';
+  for (let i = 0; i < 20; i++) {
+    const x = (i * 100 + gameState.score) % canvas.width;
+    const y = canvas.height * 0.6 + Math.sin(i) * 20;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.random() * 30 + 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  ctx.strokeStyle = 'rgba(100, 60, 30, 0.2)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height * 0.7);
+  for (let x = 0; x < canvas.width; x += 50) {
+    const y = canvas.height * 0.7 + Math.sin(x * 0.01) * 10;
+    ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function update() {
+  if (gameState.gameOver) return;
+  
+  gameState.targets.forEach(target => target.update());
+  
+  document.getElementById('scoreDisplay').textContent = gameState.score;
+  document.getElementById('levelDisplay').textContent = gameState.level;
+  document.getElementById('healthBar').style.width = (gameState.health / gameState.maxHealth) * 100 + '%';
+  document.getElementById('scopeText').textContent = gameState.targetsKilledThisLevel + '/' + gameState.targets.length;
+  
+  if (gameState.health <= 0) {
+    gameState.gameOver = true;
+    document.getElementById('gameOver').style.display = 'block';
+    document.getElementById('finalScore').textContent = gameState.score;
+    document.getElementById('finalLevel').textContent = gameState.level;
+  }
+  
+  if (gameState.targetsKilledThisLevel >= gameState.targets.length) {
+    if (!gameState.levelUpShown) {
+      gameState.levelUpShown = true;
+      document.getElementById('levelUp').style.display = 'block';
+      gameState.level++;
+      gameState.score += gameState.level * 50;
+      gameState.health = Math.min(gameState.maxHealth, gameState.health + 30);
+      
+      setTimeout(() => {
+        gameState.levelUpShown = false;
+        initLevel();
+      }, 1500);
+    }
+  }
+}
+
+function draw() {
+  drawDesert();
+  
+  gameState.targets.forEach(target => target.draw());
+  
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+document.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  gameState.mouseX = e.clientX - rect.left;
+  gameState.mouseY = e.clientY - rect.top;
+  
+  scope.style.left = gameState.mouseX + 'px';
+  scope.style.top = gameState.mouseY + 'px';
+  scope.style.transform = 'translate(-50%, -50%)';
+});
+
+document.addEventListener('click', (e) => {
+  if (gameState.gameOver) return;
+  
+  const rect = canvas.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const clickY = e.clientY - rect.top;
+  
+  let hit = false;
+  
+  for (let i = 0; i < gameState.targets.length; i++) {
+    if (gameState.targets[i].isHit(clickX, clickY)) {
+      gameState.targets[i].reset();
+      gameState.score += 10 * gameState.level;
+      gameState.targetsKilledThisLevel++;
+      hit = true;
+      break;
+    }
+  }
+  
+  if (!hit) {
+    gameState.health = Math.max(0, gameState.health - 2);
+    const hitDiv = document.createElement('div');
+    hitDiv.className = 'hit-indicator miss-text';
+    hitDiv.textContent = 'MISS!';
+    hitDiv.style.left = clickX + 'px';
+    hitDiv.style.top = clickY + 'px';
+    document.querySelector('.hud').appendChild(hitDiv);
+    
+    setTimeout(() => hitDiv.remove(), 500);
+  }
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+  gameState = {
+    score: 0,
+    level: 1,
+    health: 200,
+    maxHealth: 200,
+    gameOver: false,
+    targets: [],
+    mouseX: canvas.width / 2,
+    mouseY: canvas.height / 2,
+    shotFired: false,
+    levelUpShown: false,
+    targetsKilledThisLevel: 0
+  };
+  
+  document.getElementById('gameOver').style.display = 'none';
+  initLevel();
+});
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+initLevel();
+gameLoop();
+</script>
+
+</body>
+</html>
